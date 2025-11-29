@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
-import { Container, Row, Col, Button, Table } from "react-bootstrap";
+import { Container, Row, Col, Button } from "react-bootstrap";
 import { db } from "../Database/firebaseconfig";
-import TablaCategorias from "../components/categorias/TablaCategorias"
+import TablaCategorias from "../components/categorias/TablaCategorias";
 import { collection, getDocs, addDoc, doc, deleteDoc } from "firebase/firestore";
 import ModalRegistroCategoria from "../components/categorias/ModalRegistroCategoria";
 import ModalEliminacionCategoria from "../components/categorias/ModalEliminacionCategoria";
 import CuadroBusquedas from "../components/busquedas/cuadrobusqueadas";
+import { useNavigate } from "react-router-dom";
 
 const Categorias = () => {
   const [categorias, setCategorias] = useState([]);
@@ -14,12 +15,24 @@ const Categorias = () => {
   const [categoriasFiltradas, setCategoriasFiltradas] = useState([]);
   const [textoBusqueda, setTextoBusqueda] = useState("");
 
-
   const [mostrarModal, setMostrarModal] = useState(false);
   const [nuevaCategoria, setNuevaCategoria] = useState({ nombre: "", descripcion: "" });
 
   const [mostrarModalEliminar, setMostrarModalEliminar] = useState(false);
   const [categoriaAEliminar, setCategoriaAEliminar] = useState(null);
+
+  const navigate = useNavigate();
+
+
+ const [esAdmin, setEsAdmin] = useState(false);
+
+useEffect(() => {
+  const usuarioGuardado = JSON.parse(localStorage.getItem("usuario"));
+  if (usuarioGuardado) {
+    setEsAdmin(usuarioGuardado.rol === "admin");
+  }
+}, []);
+
 
   const manejoCambioInput = (e) => {
     const { name, value } = e.target;
@@ -35,8 +48,6 @@ const Categorias = () => {
       }));
       setCategorias(datosCategorias);
       setCategoriasFiltradas(datosCategorias);
-
-      console.log("Categorías cargadas:", datosCategorias);
     } catch (error) {
       console.error("Error al cargar categorías:", error);
     }
@@ -54,7 +65,6 @@ const Categorias = () => {
       await addDoc(categoriasCollection, nuevaCategoria);
       setNuevaCategoria({ nombre: "", descripcion: "" });
       cargarCategorias();
-      console.log("Categoría agregada exitosamente.");
     } catch (error) {
       console.error("Error al agregar la categoría:", error);
       alert("Error al agregar la categoría: " + error.message);
@@ -68,7 +78,6 @@ const Categorias = () => {
       const categoriaRef = doc(db, "categorias", categoriaAEliminar.id);
       await deleteDoc(categoriaRef);
       cargarCategorias();
-      console.log("Categoría eliminada exitosamente.");
       setMostrarModalEliminar(false);
       setCategoriaAEliminar(null);
     } catch (error) {
@@ -86,33 +95,42 @@ const Categorias = () => {
     const texto = e.target.value.toLowerCase();
     setTextoBusqueda(texto);
 
-    const filtradas = Categorias.filter(
+    // CORREGIDO → antes tenías "Categorias.filter" (con mayúscula)
+    const filtradas = categorias.filter(
       (categoria) =>
         categoria.nombre.toLowerCase().includes(texto) ||
         categoria.descripcion.toLowerCase().includes(texto)
     );
+
     setCategoriasFiltradas(filtradas);
   };
-
 
   useEffect(() => {
     cargarCategorias();
   }, []);
 
   return (
-
     <Container className="mt-4">
       <h4>Gestión de Categorías</h4>
+
       <Row>
         <Col lg={3} md={4} sm={4} xs={5}>
-          <Button
-            className="mb-3"
-            onClick={() => setMostrarModal(true)}
-            style={{ width: "100%" }}
-          >
-            Agregar categoría
-          </Button>
+          {esAdmin && (
+            <Button
+              className="mb-3"
+              onClick={() => setMostrarModal(true)}
+              style={{
+                width: "100%",
+                backgroundColor: "#00A878",
+                borderColor: "#00996B",
+                color: "white",
+              }}
+            >
+              Agregar categoría
+            </Button>
+          )}
         </Col>
+
         <Col lg={5} md={8} sm={8} xs={7}>
           <CuadroBusquedas
             textoBusqueda={textoBusqueda}
@@ -121,14 +139,10 @@ const Categorias = () => {
         </Col>
       </Row>
 
-
-
       <TablaCategorias
-        categorias={categorias}
-        manejarEliminar={manejarEliminar}
-        
+        categorias={categoriasFiltradas}
+        manejarEliminar={esAdmin ? manejarEliminar : null}
       />
-
 
       <ModalRegistroCategoria
         mostrarModal={mostrarModal}
@@ -144,7 +158,6 @@ const Categorias = () => {
         categoriaAEliminar={categoriaAEliminar}
         eliminarCategoria={eliminarCategoria}
       />
-
     </Container>
   );
 };

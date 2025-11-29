@@ -16,6 +16,12 @@ const firebaseConfig = {
 // Inicializa Firebase
 const appfirebase = initializeApp(firebaseConfig);
 
+
+// Para el inicio de sesion 
+export const auth = getAuth(app);
+
+export const db = getFirestore(app);
+
 // Inicializa Firestore
 const db = getFirestore(appfirebase);
 

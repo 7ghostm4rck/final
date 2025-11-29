@@ -7,6 +7,7 @@ const ModalRegistroProducto = ({
   manejoCambioInput,
   agregarProducto,
   categorias,
+  esAdmin,
 }) => {
   // Manejo de carga de imagen
   const manejarImagen = (e) => {
@@ -122,10 +123,18 @@ const ModalRegistroProducto = ({
         <Button variant="secondary" onClick={() => setMostrarModal(false)}>
           Cancelar
         </Button>
-        <Button variant="primary" onClick={agregarProducto}>
-          Guardar producto
-        </Button>
+
+        {esAdmin ? (
+          <Button variant="primary" onClick={agregarProducto}>
+            Guardar producto
+          </Button>
+        ) : (
+          <p className="text-danger mb-0">
+            No tienes permisos para agregar productos.
+          </p>
+        )}
       </Modal.Footer>
+
     </Modal>
   );
 };
